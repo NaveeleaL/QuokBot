@@ -31,7 +31,7 @@ By submitting a pull request, you agree that your contribution is licensed under
 ## Guidelines for code
 
 - **Standard library only.** QuokBot runs with a plain Python installation, without `pip install`. Please don't add external packages.
-- **Everything stays local.** QuokBot only talks to Twitch and 7TV. No analytics, tracking or uploads of any kind.
+- **Everything stays local.** QuokBot only talks to Twitch and 7TV, plus GitHub for the update check if the user has agreed to it. No analytics, tracking or uploads of any kind. Anything new that contacts the internet must be opt-in.
 - **Each feature is independent.** Every feature has its own channel and its own settings, and never takes values from another feature. An empty channel means the feature is off.
 - **Texts are written in English** and translated through the language files:
   - in `quokbot_ui.html`: `tx("English text {placeholder}", { placeholder: value })`

@@ -14,6 +14,8 @@
 #  OHNE JEDE GEWAEHRLEISTUNG. Lizenztext: LICENSE.md
 # ============================================================
 
+VERSION = "1.0.0"                # bei jedem Release erhoehen (1.0.1 Fehlerbehebung, 1.1.0 neue Funktion, 2.0.0 grosser Umbau)
+
 # Namen - jede Stelle einzeln einstellbar
 NAME_TITELLEISTE = "QuokBot"       # oberste Fensterleiste (lila)
 NAME_KOPFZEILE = "QuokBot"         # in der Oberflaeche neben dem Symbol (dahinter steht immer "by" + URHEBER)
@@ -158,7 +160,7 @@ TIMER_VORGABE = {
     "ersatz": {"nachrichten": [], "min": 5, "max": 7},
 }
 APP_VORGABE = {"theme": "system", "im_tray_starten": False, "schliessen_beendet": False, "sprache": "de",
-               "benachrichtigungen": True, "ton": True}
+               "benachrichtigungen": True, "ton": True, "updates": None}
 EVENT_TYPEN = ("follow", "sub", "resub", "subgift", "bits", "raid")
 OHNE_ANZAHL = ("follow", "sub")          # bei diesen Events gibt es keine Anzahl
 
@@ -553,6 +555,8 @@ def app_norm(a):
         "benachrichtigungen": bool(a.get("benachrichtigungen", True)),
         "ton": bool(a.get("ton", True)),
         "desktop_gefragt": bool(a.get("desktop_gefragt", False)),   # Frage nach Desktop-Verknuepfung schon gestellt
+        # Update-Pruefung: None = noch nicht gefragt (Opt-in, vorher fragt QuokBot GitHub nie), dann True/False
+        "updates": a.get("updates") if isinstance(a.get("updates"), bool) else None,
     }
 
 
@@ -925,6 +929,8 @@ def app_aendern(neu):
         e = speichern(e)
     if "autostart" in neu:
         autostart_setzen(bool(neu["autostart"]))
+    if "updates" in neu:
+        update_wecker.set()                  # sofort pruefen (oder Stand loeschen, wenn ausgeschaltet)
     if (e["client_id"] or STANDARD_CLIENT_ID) != (alt_client or STANDARD_CLIENT_ID):   # die benutzte ID hat sich geaendert
         log(T("Client ID changed, restarting ..."))
         threading.Timer(0.4, neustarten).start()
@@ -1070,6 +1076,66 @@ def http(methode, url, formular=None, json_daten=None, token=None):
             return fehler.code, json.loads(fehler.read() or b"{}")
         except ValueError:
             return fehler.code, {}
+
+
+# ---------- Update-Pruefung (Opt-in) ----------
+# Nur wenn der Nutzer es erlaubt hat: einmal am Tag die Versionsnummer des neuesten Releases
+# bei GitHub abfragen. Es wird nichts mitgeschickt ausser der ueblichen Anfrage selbst.
+
+UPDATE_REPO = "NaveeleaL/QuokBot"
+UPDATE_URL = f"https://api.github.com/repos/{UPDATE_REPO}/releases/latest"
+UPDATE_ABSTAND = 24 * 3600
+update_stand = {"neu": None, "url": None, "geprueft": None, "fehler": None}
+update_wecker = threading.Event()
+
+
+def version_tupel(text):
+    """'v1.2.3' -> (1, 2, 3); None, wenn keine Versionsnummer drinsteht."""
+    zahlen = [int(z) for z in re.findall(r"\d+", str(text or ""))[:3]]
+    return tuple(zahlen + [0] * (3 - len(zahlen))) if zahlen else None
+
+
+def update_pruefen():
+    try:
+        status, daten = http("GET", UPDATE_URL)
+    except (OSError, ValueError):
+        update_stand.update(geprueft=time.time(), fehler=T("Couldn't reach GitHub. QuokBot will try again later."))
+        return
+    if status == 404:                        # noch kein Release veroeffentlicht
+        update_stand.update(neu=None, url=None, geprueft=time.time(), fehler=None)
+        return
+    if status != 200:
+        update_stand.update(geprueft=time.time(), fehler=T("GitHub isn't responding right now. QuokBot will try again later."))
+        return
+    tag = str(daten.get("tag_name") or "")
+    neueste, eigene = version_tupel(tag), version_tupel(VERSION)
+    url = str(daten.get("html_url") or "")
+    if not url.startswith(f"https://github.com/{UPDATE_REPO}/"):
+        url = f"https://github.com/{UPDATE_REPO}/releases/latest"
+    if neueste and eigene and neueste > eigene:
+        neu = ".".join(map(str, neueste))
+        if update_stand["neu"] != neu:
+            log(T("Update available: QuokBot {version}.", version=neu))
+        update_stand.update(neu=neu, url=url, geprueft=time.time(), fehler=None)
+    else:
+        update_stand.update(neu=None, url=None, geprueft=time.time(), fehler=None)
+
+
+def update_waechter():
+    letzte = 0.0
+    while True:
+        if einstellungen["app"].get("updates") is True:
+            if time.time() - letzte >= UPDATE_ABSTAND:
+                try:
+                    update_pruefen()
+                except Exception as fehler:
+                    update_stand.update(geprueft=time.time(), fehler=str(fehler))
+                letzte = time.time()
+        else:                                # aus oder noch nicht gefragt: nichts abfragen, nichts anzeigen
+            update_stand.update(neu=None, url=None, geprueft=None, fehler=None)
+            letzte = 0.0
+        update_wecker.wait(3600)
+        update_wecker.clear()
 
 
 def erneuern(kid):
@@ -4167,6 +4233,7 @@ def zustand(seit):
         "client_id_aktiv": bool(client_id()),        # gibt es ueberhaupt eine (eigene oder Standard)?
         "client_id_standard": bool(STANDARD_CLIENT_ID),
         "urheber": URHEBER,
+        "version": VERSION,
         "credits": [{"name": str(n), "was": str(w)} for n, w in CREDITS],
         "app": {**e["app"], "autostart": autostart_an()},
         "konten": konten,
@@ -4176,6 +4243,8 @@ def zustand(seit):
         "springe_zu": springe_holen(),
         "start_id": START_ID,
         "desktop_frage": desktop_frage[0],
+        "update": {"neu": update_stand["neu"], "url": update_stand["url"], "fehler": update_stand["fehler"],
+                   "geprueft": update_stand["geprueft"], "repo": UPDATE_REPO},
         "tray": bool(tray.get("hinzugefuegt")),
     }
 
@@ -5104,6 +5173,7 @@ def main():
     rechte_wecker.set()
     threading.Thread(target=statistik_live_ticker, daemon=True).start()
     threading.Thread(target=klick_waechter, daemon=True).start()
+    threading.Thread(target=update_waechter, daemon=True).start()
     if sys.stdin:   # Befehle tippen geht nur mit Konsole
         threading.Thread(target=eingabe_lesen, daemon=True).start()
     while True:

@@ -45,6 +45,7 @@ QuokBot is a local program. There is **no QuokBot server, no cloud and no accoun
 - **No password:** You log in on twitch.tv itself (Twitch device login). QuokBot never sees your Twitch password.
 - **Your login token stays with you:** Twitch sends the login token directly to your PC. As far as we know, the owner of the Twitch app (the built-in client ID) can't see who logs in and has no access to your token, your account or your data. If you'd rather not use the built-in app at all, you can [use your own client ID](#using-your-own-client-id).
 - **Who QuokBot talks to:** only Twitch (`id.twitch.tv`, `api.twitch.tv`, the Twitch chat and Twitch's emote images) and 7TV (for 7TV emote lists and images). That's it.
+- **Update check is opt-in:** On the first start, QuokBot asks whether it may check for updates. Only if you say yes does it ask GitHub (`api.github.com`) once a day for the latest version number of QuokBot. No personal data is sent, and nothing is downloaded or installed automatically. You can turn it off anytime in Settings.
 - **Open source:** All of the code is in this repository, so anyone can check what it does.
 
 > [!IMPORTANT]
@@ -67,7 +68,7 @@ To start QuokBot **with a console window** (to type commands or look for errors)
 
 If QuokBot is already running, starting it again only brings its window to the front.
 
-**Updating:** Quit QuokBot, replace the program files (`quokbot.py`, `quokbot_ui.html`, `QuokBot.pyw`, `quokbot_with_console.bat`, `languages`) with the new ones and start it again. Your settings and logins stay as they are.
+**Updating:** Quit QuokBot, download the newest release and copy its files over the old ones. Your settings and logins stay as they are, because the release ZIP doesn't contain any of them.
 
 ## First steps
 
@@ -211,6 +212,7 @@ QuokBot only counts what it sees itself while it's running.
 - **Notifications:** Windows notifications on or off, with or without sound, plus a test button.
 - **Appearance:** light, dark or the system default.
 - **Language:** English or German.
+- **Updates:** "Check for updates automatically" (off until you agree). If a new version is out, the Settings tab gets an orange dot and the new version is highlighted in orange, with a link to the release page.
 - **About and credits:** copyright, license and everyone who has contributed to QuokBot.
 
 ## Using your own client ID
@@ -307,6 +309,6 @@ QuokBot is free software under the **GNU General Public License v3.0 or later**,
 
 Additional terms apply under section 7 of the license: the attribution "by Naveelea" in the header and the "About and credits" section in the settings must be preserved in all copies and modified versions. Details, and how to request an exception for extensively reworked versions, are in [NOTICE.md](NOTICE.md).
 
-**Contributing:** Improvements are welcome! If you change QuokBot's code, add yourself to the `CREDITS` list at the top of `quokbot.py`; your name then appears in the app under "About and credits".
+**Contributing:** Improvements are welcome! If you change QuokBot's code, add yourself to the `CREDITS` list at the top of `quokbot.py`; your name then appears in the app under "About and credits". See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
 Made with ❤️ by **Naveelea**.

@@ -74,6 +74,8 @@
   .credits { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
   .credits b { font-weight: 600; }
   #ueberLizenz a { color: var(--accent); }
+  #updateText a { color: var(--accent); }
+  #updateText.upd-neu, #updateText.upd-neu a, #ueberVersion.upd-neu { color: var(--warn); font-weight: 600; }
   .sep { width: 1px; height: 22px; background: var(--line); flex: none; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex-shrink: 0; }
   .dot.live { background: var(--live); box-shadow: 0 0 0 3px color-mix(in srgb, var(--live) 22%, transparent); }
@@ -727,6 +729,19 @@
       <button class="btn primary" id="desktopJa">Yes, create shortcut</button>
     </div>
     <div class="sub" id="desktopDialogText"></div>
+  </div>
+</div>
+
+<div class="dlg-hinten" id="updateDialog" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="updateDialogTitel">
+    <svg class="dlg-logo" viewBox="0 0 64 64" aria-hidden="true" id="updateDialogLogo"></svg>
+    <h2 id="updateDialogTitel">Check for updates automatically?</h2>
+    <p>QuokBot can check once a day whether a new version is available. To do this, it only asks GitHub for the latest version number of QuokBot (github.com/NaveeleaL/QuokBot). No personal data is sent, and nothing is downloaded or installed automatically.</p>
+    <p class="sub">If there's a new version, you'll see it in Settings. You can change this anytime there.</p>
+    <div class="dlg-knoepfe">
+      <button class="btn ghost" id="updateNein">No, thanks</button>
+      <button class="btn primary" id="updateJa">Yes, check for updates</button>
+    </div>
   </div>
 </div>
 
@@ -1592,11 +1607,20 @@
           <p class="hint" style="margin-top:10px">Missing translations are shown in English. Language files are in the <code>languages</code> folder next to QuokBot.</p>
         </div>
 
+        <div class="set-group" id="updateGruppe">
+          <h2>Updates</h2>
+          <label class="opt">
+            <input type="checkbox" data-app="updates"><span class="box"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 6.2 2.3 2.3 4.7-5"/></svg></span>
+            <span><div>Check for updates automatically</div><div class="sub">Once a day, QuokBot asks GitHub for the latest version number. No personal data is sent, and nothing is installed automatically.</div></span>
+          </label>
+          <p class="hint" id="updateText" style="margin-top:8px"></p>
+        </div>
+
         <div class="set-group" id="ueberGruppe">
           <h2>About and credits</h2>
           <div class="ueber-kopf" data-i18n-nein>
             <svg viewBox="0 0 64 64" aria-hidden="true" id="ueberLogo"></svg>
-            <div><b>QuokBot</b><div class="sub">Your Chat Operator</div></div>
+            <div><b>QuokBot</b> <span class="sub" id="ueberVersion"></span><div class="sub">Your Chat Operator</div></div>
           </div>
           <p class="hint" id="ueberCopyright"></p>
           <p class="hint" id="ueberLizenz"></p>
@@ -1896,6 +1920,7 @@ function zeichnen(z) {
   taeglichZeichnen();
   modZeichnen();
   desktopDialogZeichnen();
+  updateDialogZeichnen();
   statistikZeichnen();
   if (S.tab === "nutzer" && !S.nv.laedt && (!S.nv.daten || S.nv.kid !== S.konto)) nvLaden(false);
   nvEinstellungZeichnen();
@@ -2120,7 +2145,9 @@ function railZeichnen() {
   document.querySelectorAll(".rail-btn").forEach((b) => b.setAttribute("aria-label", b.querySelector("span").textContent));
   if (S.z) {
     $("pipAccounts").hidden = !S.z.konten.some((k) => k.status === "login_noetig" || (k.scopes_fehlen && k.scopes_fehlen.length));
-    $("pipSettings").hidden = !!S.z.client_id_aktiv;
+    const updNeu = S.z.app.updates === true && !!S.z.update.neu;
+    $("pipSettings").hidden = !!S.z.client_id_aktiv && !updNeu;
+    $("pipSettings").title = !S.z.client_id_aktiv ? "" : updNeu ? tx("Update available: QuokBot {version}", { version: S.z.update.neu }) : "";
     // Symbole leuchten: hell = Funktion läuft, orange = an, aber mit Problem
     const k = aktKonto(), fs = k ? funktionenStatus(k) : {};
     for (const [id, name] of FUNKTIONEN) {
@@ -3278,6 +3305,23 @@ async function desktopAntwort(erstellen) {
 $("desktopJa").onclick = () => desktopAntwort(true);
 $("desktopNein").onclick = () => desktopAntwort(false);
 $("desktopDialog").onkeydown = (e) => { if (e.key === "Escape") desktopAntwort(false); };
+
+// Update-Prüfung ist Opt-in: einmal fragen (nach der Desktop-Frage), vorher fragt QuokBot GitHub nie
+function updateDialogZeichnen() {
+  const soll = !!(S.z && S.z.app.updates === null) && !S.updErledigt && !S.dlgOffen && !S.dlgBeschaeftigt;
+  if (soll === !$("updateDialog").hidden) return;
+  if (soll && !$("updateDialogLogo").childElementCount) $("updateDialogLogo").innerHTML = document.querySelector(".brand svg").innerHTML;
+  $("updateDialog").hidden = !soll;
+  if (soll) $("updateJa").focus();
+}
+function updateAntwort(an) {
+  S.updErledigt = true;
+  $("updateDialog").hidden = true;
+  appSpeichern({ updates: an });
+}
+$("updateJa").onclick = () => updateAntwort(true);
+$("updateNein").onclick = () => updateAntwort(false);
+$("updateDialog").onkeydown = (e) => { if (e.key === "Escape") updateAntwort(false); };
 
 $("btnDesktopLink").onclick = async () => {
   $("btnDesktopLink").disabled = true;
@@ -4869,13 +4913,41 @@ function einstellungenZeichnen() {
   if (document.activeElement !== $("themeSelect")) $("themeSelect").value = z.app.theme;
   document.querySelectorAll(".flag").forEach((f) => f.setAttribute("aria-pressed", String(f.dataset.lang === z.app.sprache)));
   creditsZeichnen(z);
+  updateZeichnen(z);
+}
+
+// Stand der Update-Prüfung (nur in den Einstellungen; neue Version = orange)
+function updateZeichnen(z) {
+  const u = z.update, an = z.app.updates === true;
+  const sig = JSON.stringify([an, u, z.app.sprache]);
+  if (S.sig.update === sig) return;
+  S.sig.update = sig;
+  const box = $("updateText");
+  box.classList.toggle("upd-neu", an && !!u.neu);
+  box.replaceChildren();
+  if (!an) box.textContent = z.app.updates === false ? tx("Off. QuokBot doesn't contact GitHub.") : "";
+  else if (u.neu) {
+    box.append(tx("QuokBot {version} is available. You're using {eigene}.", { version: u.neu, eigene: z.version }) + " ");
+    const a = el("a", null, tx("Open release page"));
+    a.href = u.url;
+    a.target = "_blank";
+    a.rel = "noopener";
+    box.append(a);
+  } else if (u.fehler) box.textContent = u.fehler;
+  else if (!u.geprueft) box.textContent = tx("Checking …");
+  else box.textContent = tx("You're using the latest version. Last checked: {zeit}.",
+    { zeit: new Date(u.geprueft * 1000).toLocaleString(ORT(), { dateStyle: "short", timeStyle: "short" }) });
 }
 
 // Über QuokBot und Credits (Pflicht-Nennung laut Lizenz, siehe NOTICE.md)
 function creditsZeichnen(z) {
-  const sig = JSON.stringify([z.urheber, z.credits, z.app.sprache]);
+  const neu = z.app.updates === true && z.update.neu;
+  const sig = JSON.stringify([z.urheber, z.credits, z.version, neu, z.app.sprache]);
   if (S.sig.credits === sig) return;
   S.sig.credits = sig;
+  $("ueberVersion").textContent = neu ? tx("Version {version} · update to {neu} available", { version: z.version, neu })
+    : tx("Version {version}", { version: z.version });
+  $("ueberVersion").classList.toggle("upd-neu", !!neu);
   if (!$("ueberLogo").childElementCount) $("ueberLogo").innerHTML = document.querySelector(".brand svg").innerHTML;
   $("ueberCopyright").textContent = tx("Copyright © {jahr} {name} and contributors.", { jahr: 2026, name: z.urheber });
   const lizenz = $("ueberLizenz");

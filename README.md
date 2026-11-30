@@ -59,7 +59,7 @@ QuokBot is a local program. There is **no QuokBot server, no cloud and no accoun
 ## Installation and start
 
 1. **Install Python** from [python.org](https://www.python.org/downloads/). During setup, tick **"Add python.exe to PATH"**.
-2. **Download QuokBot:** On this page, click **Code → Download ZIP** and extract the ZIP into a folder of your choice, for example `C:\QuokBot`.
+2. **Download QuokBot:** Open the [latest release](../../releases/latest), download **`QuokBot-vX.Y.Z.zip`** under "Assets" and extract it into a folder of your choice, for example `C:\QuokBot`. (Not the "Source code" ZIPs; those contain the whole repository including the README.)
 3. **Start QuokBot:** Double-click **`QuokBot.pyw`**. QuokBot starts without a console window and opens its interface.
 4. On the very first start, QuokBot asks whether it should put a **shortcut on your desktop**. From then on, you can start it from there.
 

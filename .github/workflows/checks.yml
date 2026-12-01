@@ -1,0 +1,28 @@
+name: Checks
+
+# Runs on every push to main and on every pull request:
+# Python syntax (compatible with Python 3.8+), JavaScript syntax of the UI,
+# language files, and that no private files (settings, logins) were committed.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Run checks
+        run: python .github/scripts/check.py

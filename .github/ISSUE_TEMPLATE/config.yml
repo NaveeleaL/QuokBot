@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Installation and troubleshooting
+    url: https://github.com/NaveeleaL/QuokBot#troubleshooting
+    about: Common problems and how to solve them are in the README.
+  - name: Translations
+    url: https://github.com/NaveeleaL/QuokBot/blob/main/CONTRIBUTING.md#ways-to-help
+    about: New languages are welcome as a pull request. Here's how.

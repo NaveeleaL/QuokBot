@@ -1,0 +1,35 @@
+name: Feature request
+description: Suggest an idea for QuokBot.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        QuokBot is made for **viewers and moderators**, not for streamers. Features for your own channel (own giveaways, polls, `!discord` commands and so on) usually don't fit.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like QuokBot to do?
+      description: Describe the idea and the situation where it would help.
+    validations:
+      required: true
+  - type: dropdown
+    id: fuer
+    attributes:
+      label: Who is it for?
+      options:
+        - Viewers
+        - Moderators
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: alternativen
+    attributes:
+      label: How do you handle this today?
+      description: Optional. Workarounds, other tools, …
+  - type: textarea
+    id: mehr
+    attributes:
+      label: Anything else?
+      description: Optional. Examples, screenshots, links.

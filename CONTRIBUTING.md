@@ -41,6 +41,7 @@ By submitting a pull request, you agree that your contribution is licensed under
   Add every new text to `languages/de.json` (English → German) and `languages/en.json` (English → English).
 - **Don't commit personal files.** `settings.json`, `account_login.json`, `statistics.json`, `users.json` and `quokbot.log` contain your settings, login tokens and chat data. The `.gitignore` keeps them out, but please double-check before you commit. **Never share `account_login.json`.**
 - **Test your change** with the console version (`quokbot_with_console.bat`), in English and German, and mention in the pull request what you tested.
+- **Run the automatic checks** before opening a pull request: `python .github/scripts/check.py` (from the repository folder). They also run on GitHub for every pull request and check the Python and JavaScript syntax, the language files and that no private files are included.
 
 ## Code of conduct
 

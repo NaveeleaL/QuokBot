@@ -1,0 +1,68 @@
+name: Bug report
+description: Something in QuokBot doesn't work as expected.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug! Please **don't post** your `account_login.json`, tokens or anything else private.
+  - type: textarea
+    id: was
+    attributes:
+      label: What happened?
+      description: Describe the problem. Screenshots help a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: schritte
+    attributes:
+      label: Steps to reproduce
+      description: What did you do before it happened?
+      placeholder: |
+        1. Open the Timer tab
+        2. Click …
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: erwartet
+    attributes:
+      label: What did you expect instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: QuokBot version
+      description: Shown under Settings → About and credits.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: sprache
+    attributes:
+      label: Language of the interface
+      options:
+        - English
+        - German
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Windows and Python version
+      placeholder: "Windows 11, Python 3.12"
+  - type: textarea
+    id: log
+    attributes:
+      label: Matching lines from quokbot.log
+      description: Optional. The log is in the QuokBot folder. Remove channel names or anything else you don't want to share.
+      render: text
+  - type: checkboxes
+    id: privat
+    attributes:
+      label: Privacy
+      options:
+        - label: I didn't include any login data, tokens or other private information.
+          required: true

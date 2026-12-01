@@ -958,5 +958,12 @@
  "GitHub isn't responding right now. QuokBot will try again later.": "GitHub antwortet gerade nicht. QuokBot versucht es später noch einmal.",
  "Other": "Sonstiges",
  "Live": "Live",
- "unknown": "unbekannt"
+ "unknown": "unbekannt",
+ "Watch streak": "Watch-Streak",
+ "streams in a row": "Streams in Folge",
+ "Streams watched in a row": "Streams in Folge geschaut",
+ "{name} is on a {streak}-stream watch streak, thank you! <3": "{name} ist schon {streak} Streams in Folge dabei, danke! <3",
+ "{name} shared a watch streak of {n} streams": "{name} teilt einen Watch-Streak von {n} Streams",
+ "Event: {was}. Sent: {text}": "Event: {was}. Gesendet: {text}",
+ "Statistics: {fehler}": "Statistik: {fehler}"
 }

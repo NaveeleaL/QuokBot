@@ -99,13 +99,14 @@ Writes messages into a channel at random intervals, for example `!points` or `!d
 
 ### Events
 
-Reacts in chat to **follows, new subs, resubs, gifted subs, bits and raids**.
+Reacts in chat to **follows, new subs, resubs, gifted subs, bits, raids and watch streaks**.
 
 - For each reaction, you choose the event and, where it makes sense, an amount: **exactly**, **from** a value, or **any amount**. If several reactions match, the most precise one wins; on a tie, chance decides.
-- Placeholders fill in the details, for example `{name}`, `{months}`, `{tier}`, `{gifter}`, `{count}`, `{recipients}`, `{bits}`, `{viewers}` or `{channel}`.
+- Placeholders fill in the details, for example `{name}`, `{months}`, `{tier}`, `{gifter}`, `{count}`, `{recipients}`, `{bits}`, `{viewers}`, `{streak}` or `{channel}`.
 - QuokBot replies with a short random delay (1–3 seconds) and keeps a minimum gap between two reactions.
 - Twitch and 7TV emotes can be picked from an emote list.
 - Follows are only visible to moderators, so the account must be a mod in that channel to react to follows.
+- Watch streaks only show up when a viewer shares their streak in chat.
 
 ### Auto-Mod
 

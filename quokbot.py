@@ -14,7 +14,7 @@
 #  OHNE JEDE GEWAEHRLEISTUNG. Lizenztext: LICENSE.md
 # ============================================================
 
-VERSION = "1.0.0"                # bei jedem Release erhoehen (1.0.1 Fehlerbehebung, 1.1.0 neue Funktion, 2.0.0 grosser Umbau)
+VERSION = "1.0.1"                # bei jedem Release erhoehen (1.0.1 Fehlerbehebung, 1.1.0 neue Funktion, 2.0.0 grosser Umbau)
 
 # Namen - jede Stelle einzeln einstellbar
 NAME_TITELLEISTE = "QuokBot"       # oberste Fensterleiste (lila)
@@ -161,7 +161,7 @@ TIMER_VORGABE = {
 }
 APP_VORGABE = {"theme": "system", "im_tray_starten": False, "schliessen_beendet": False, "sprache": "de",
                "benachrichtigungen": True, "ton": True, "updates": None}
-EVENT_TYPEN = ("follow", "sub", "resub", "subgift", "bits", "raid")
+EVENT_TYPEN = ("follow", "sub", "resub", "subgift", "bits", "raid", "watchstreak")
 OHNE_ANZAHL = ("follow", "sub")          # bei diesen Events gibt es keine Anzahl
 
 
@@ -1331,7 +1331,7 @@ def statistik_live_ticker():
                     statistik_zaehlen(k["id"], "live", kanal, int(sekunden))
             statistik_speichern()
         except Exception as fehler:
-            log(f"Statistik: {fehler}")
+            log(T("Statistics: {fehler}", fehler=fehler))
 
 
 def statistik_heute(kid):
@@ -1631,7 +1631,7 @@ class Chat:
             try:
                 statistik_chat(nachricht)
             except Exception as fehler:
-                log(f"Statistik: {fehler}")
+                log(T("Statistics: {fehler}", fehler=fehler))
             for h in list(self.nachrichten_hoerer):
                 try:
                     h(dict(nachricht))
@@ -1670,6 +1670,17 @@ class Chat:
         elif art == "raid":
             self.melden({"typ": "raid", "name": tags.get("msg-param-displayName") or name,
                          "anzahl": zahl(tags.get("msg-param-viewerCount"))})
+        elif art == "viewermilestone":
+            # Watch-Streak, den der Zuschauer im Chat teilt. Andere Meilensteine (Kategorie) ignorieren.
+            kategorie = tags.get("msg-param-category", "")
+            if kategorie and kategorie != "watch-streak":
+                return
+            n = zahl(tags.get("msg-param-value"))
+            if n < 1:                                # Rueckfall: Zahl aus dem Systemtext von Twitch
+                treffer = re.search(r"\d+", tags.get("system-msg", ""))
+                n = int(treffer.group()) if treffer else 0
+            if n >= 1:
+                self.melden({"typ": "watchstreak", "name": name, "anzahl": n})
         elif art == "submysterygift":
             # Mehrere Subs auf einmal: die einzelnen Empfaenger kommen gleich danach
             schluessel = tags.get("msg-param-community-gift-id") or "von:" + (tags.get("login") or "")
@@ -1951,7 +1962,7 @@ class TimerArbeiter:
 # ---------- Event-Reaktionen (eine Instanz pro Account) ----------
 
 EVENT_NAMEN = {"follow": "Follow", "sub": "New sub", "resub": "Resub", "subgift": "Gifted subs",
-               "bits": "Bits", "raid": "Raid"}
+               "bits": "Bits", "raid": "Raid", "watchstreak": "Watch streak"}
 
 
 def event_beschreibung(e):
@@ -1968,6 +1979,8 @@ def event_beschreibung(e):
         return T("{n} bits from {name}", name=name, n=n)
     if typ == "raid":
         return T("Raid from {name} with {n} viewers", name=name, n=n)
+    if typ == "watchstreak":
+        return T("{name} shared a watch streak of {n} streams", name=name, n=n)
     return typ
 
 
@@ -1999,7 +2012,7 @@ def reaktion_waehlen(reaktionen, typ, anzahl):
 def platzhalter_fuellen(text, e):
     n = str(e.get("anzahl", ""))
     werte = {
-        "name": e.get("name", ""), "anzahl": n, "monate": n, "bits": n, "zuschauer": n, "subs": n,
+        "name": e.get("name", ""), "anzahl": n, "monate": n, "bits": n, "zuschauer": n, "subs": n, "streak": n,
         "schenker": e.get("schenker", e.get("name", "")), "empfaenger": e.get("empfaenger", ""),
         "stufe": e.get("stufe", ""), "kanal": e.get("kanal_name") or e.get("kanal", ""),
     }
@@ -2106,7 +2119,7 @@ class EventArbeiter:
         eintrag["antwort"] = text
         if gesendet:
             eintrag["status"] = "gesendet"
-            log(f"Event: {beschreibung}. Gesendet: {text}", self.kid)
+            log(T("Event: {was}. Sent: {text}", was=beschreibung, text=text), self.kid)
         else:
             eintrag["status"] = "abgelehnt"
             log(T("Event: {was}. Not sent ({text}): {grund}", was=beschreibung, text=text, grund=grund), self.kid)

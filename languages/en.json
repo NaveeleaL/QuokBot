@@ -958,5 +958,12 @@
  "Live": "Live",
  "@{name}, please mind your language.": "@{name}, please mind your language.",
  "@{name}, that's not allowed here ({reason}).": "@{name}, that's not allowed here ({reason}).",
- "unknown": "unknown"
+ "unknown": "unknown",
+ "Watch streak": "Watch streak",
+ "streams in a row": "streams in a row",
+ "Streams watched in a row": "Streams watched in a row",
+ "{name} is on a {streak}-stream watch streak, thank you! <3": "{name} is on a {streak}-stream watch streak, thank you! <3",
+ "{name} shared a watch streak of {n} streams": "{name} shared a watch streak of {n} streams",
+ "Event: {was}. Sent: {text}": "Event: {was}. Sent: {text}",
+ "Statistics: {fehler}": "Statistics: {fehler}"
 }

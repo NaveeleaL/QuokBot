@@ -2577,23 +2577,25 @@ $("setForm").onsubmit = (e) => {
 };
 
 // ---------- Events ----------
-const EV_TYPEN = [["follow", "Follow"], ["sub", "New sub"], ["resub", "Resub"], ["subgift", "Gifted subs"], ["bits", "Bits"], ["raid", "Raid"]];
+const EV_TYPEN = [["follow", "Follow"], ["sub", "New sub"], ["resub", "Resub"], ["subgift", "Gifted subs"], ["bits", "Bits"], ["raid", "Raid"], ["watchstreak", "Watch streak"]];
 const EV_OHNE_ANZAHL = ["follow", "sub"];
-const EV_EINHEIT = { resub: "months", subgift: "subs", bits: "bits", raid: "viewers" };
+const EV_EINHEIT = { resub: "months", subgift: "subs", bits: "bits", raid: "viewers", watchstreak: "streams in a row" };
 const EV_PH = {
   follow: ["name"], sub: ["name", "stufe"], resub: ["name", "monate", "stufe"],
   subgift: ["schenker", "anzahl", "empfaenger"], bits: ["name", "bits"], raid: ["name", "zuschauer"],
+  watchstreak: ["name", "streak"],
 };
 const PH_INFO = {
   name: "Viewer's name", monate: "Number of months", bits: "Number of bits", zuschauer: "Viewers in the raid",
   anzahl: "Number of gifted subs", schenker: "Who gifts the subs", empfaenger: "Who receives the subs",
-  stufe: "Sub tier (Prime, Tier 1 …)", kanal: "Channel name",
+  stufe: "Sub tier (Prime, Tier 1 …)", kanal: "Channel name", streak: "Streams watched in a row",
 };
 const EV_VORSCHLAG = {
   follow: "Thanks for the follow, {name}!", sub: "Welcome to the team, {name}!", resub: "{name} is in month {months} already, thank you!",
   subgift: "Thanks {gifter} for {count} subs to {recipients}!", bits: "Thanks for {bits} bits, {name}!", raid: "Welcome raiders! Thanks {name} for the raid with {viewers} people!",
+  watchstreak: "{name} is on a {streak}-stream watch streak, thank you! <3",
 };
-const EV_BEISPIEL_N = { resub: 6, subgift: 5, bits: 100, raid: 25 };
+const EV_BEISPIEL_N = { resub: 6, subgift: 5, bits: 100, raid: 25, watchstreak: 5 };
 S.ev = { kid: null, liste: null, geaendert: 0, warte: null };
 
 function evKanal(k) { return k.events.kanal || ""; }   // nie den Kanal einer anderen Funktion übernehmen

@@ -955,5 +955,8 @@
  "Couldn't reach GitHub. QuokBot will try again later.": "Couldn't reach GitHub. QuokBot will try again later.",
  "GitHub isn't responding right now. QuokBot will try again later.": "GitHub isn't responding right now. QuokBot will try again later.",
  "Other": "Other",
- "Live": "Live"
+ "Live": "Live",
+ "@{name}, please mind your language.": "@{name}, please mind your language.",
+ "@{name}, that's not allowed here ({reason}).": "@{name}, that's not allowed here ({reason}).",
+ "unknown": "unknown"
 }

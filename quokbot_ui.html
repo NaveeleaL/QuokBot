@@ -2898,6 +2898,7 @@ function filterZeichnen() {
   setWert($("fiKanalInput"), f.kanal);
   $("fiKanalBtn").disabled = $("fiKanalInput").value.trim().toLowerCase() === f.kanal;
   setWert($("fiGrund"), f.grund);
+  $("fiGrund").placeholder = tx("Forbidden word");    // leer = dieser Grund in der eingestellten Sprache
   $("fiGrundBtn").disabled = $("fiGrund").value === f.grund;
   if (Date.now() - (S.fi.hinweisSeit || 0) > 2500 && P.ziel !== $("fiHinweis")) setWert($("fiHinweis"), f.hinweis);
   $("fiVips").checked = f.vips_ausnehmen;

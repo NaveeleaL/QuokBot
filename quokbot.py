@@ -252,7 +252,8 @@ def filter_norm(f):
         "aktiv": bool(f.get("aktiv", False)),
         "kanal": kanal_norm(f.get("kanal", "")),
         "vips_ausnehmen": bool(f.get("vips_ausnehmen", True)),
-        "grund": str(f.get("grund", "Unerlaubtes Wort"))[:200],
+        # leer = "Forbidden word" in der eingestellten Sprache (frueher stand hier fest "Unerlaubtes Wort")
+        "grund": "" if f.get("grund") == "Unerlaubtes Wort" else str(f.get("grund", ""))[:200],
         "hinweis": str(f.get("hinweis", ""))[:500],
         "woerter": [wort_norm(w) for w in liste if isinstance(w, dict)][:1000],
         "stufen": stufen or [stufe_norm(s) for s in STUFEN_VORGABE],
@@ -1234,7 +1235,7 @@ def nachricht_senden(kid, broadcaster_id, sender_id, text, quelle="Sonstiges"):
     if ergebnis.get("is_sent"):
         statistik_zaehlen(kid, "gesendet", quelle)
         return True, None
-    return False, (ergebnis.get("drop_reason") or {}).get("message", "unbekannt")
+    return False, (ergebnis.get("drop_reason") or {}).get("message") or T("unknown")
 
 
 # ---------- Persoenliche Statistik (statistics.json) ----------
@@ -1926,7 +1927,7 @@ class TimerArbeiter:
                         statistik_zaehlen(kid, "gesendet", "Timer")
                         self.letzte = text
                     else:
-                        grund = (ergebnis.get("drop_reason") or {}).get("message", "unbekannt")
+                        grund = (ergebnis.get("drop_reason") or {}).get("message") or T("unknown")
                         log(T("Not sent ({text}): {grund}", text=text, grund=grund), kid)
 
                 warten, name = self.wartezeit()
@@ -3422,7 +3423,7 @@ class ModArbeiter:
             api(self.kid, "DELETE", f"moderation/chat?{basis}&message_id={urllib.parse.quote(m['id'])}")
             vermerk = T("deleted")
         else:
-            daten = {"user_id": m["user_id"], "reason": grund or "Mod-Ansicht"}
+            daten = {"user_id": m["user_id"], "reason": grund or T("Mod view")}
             if typ == "timeout":
                 daten["duration"] = dauer
             api(self.kid, "POST", f"moderation/bans?{basis}", json_daten={"data": daten})

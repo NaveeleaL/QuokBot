@@ -957,5 +957,6 @@
  "Couldn't reach GitHub. QuokBot will try again later.": "GitHub ist nicht erreichbar. QuokBot versucht es später noch einmal.",
  "GitHub isn't responding right now. QuokBot will try again later.": "GitHub antwortet gerade nicht. QuokBot versucht es später noch einmal.",
  "Other": "Sonstiges",
- "Live": "Live"
+ "Live": "Live",
+ "unknown": "unbekannt"
 }

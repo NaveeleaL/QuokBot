@@ -1,0 +1,32 @@
+# Personal data - created by QuokBot while running, never commit
+account_login.json
+settings.json
+statistics.json
+users.json
+click.json
+neustart.flag
+*.log
+
+# Files QuokBot generates itself
+quokbot.ico
+quokbot_logo.png
+
+# Leftovers from older versions (Chime / Twitch Timer)
+old_chime_files/
+einstellungen.json
+konten_login.json
+statistik.json
+nutzer.json
+twitch_login.json
+automod_verstoesse.json
+twitch_timer_alt.py
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Archives and system files
+*.zip
+Thumbs.db
+desktop.ini
+.DS_Store

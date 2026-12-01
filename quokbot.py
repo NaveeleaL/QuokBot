@@ -2258,13 +2258,18 @@ def verstoss_erhoehen(kid, kanal, uid, name, verfall_tage, login=""):
     return n
 
 
-def strafe_merken(kid, kanal, uid, name, login, quelle, aktion, grund, text):
-    """Merkt sich eine verhaengte Strafe im Verlauf des Zuschauers (fuer die Nutzerverwaltung)."""
+def strafe_merken(kid, kanal, uid, name, login, quelle, aktion, grund, text, info=None):
+    """Merkt sich eine verhaengte Strafe im Verlauf des Zuschauers (fuer die Nutzerverwaltung).
+    aktion/grund: fertiger Text (fuer alte Versionen und das Protokoll). info: dieselben Angaben sprachneutral,
+    daraus baut die Oberflaeche den Text in der gerade eingestellten Sprache:
+    {"a": {"typ", "dauer", "stufe"}, "wort", "verstoss", "regeln": [englische Regelnamen], "grund": freier Text, "manuell": bool}"""
     with verstoss_sperre:
         e = verstoesse_kanal(kid, kanal).setdefault(uid, {"anzahl": 0, "zuletzt": 0})
         e.update(name=name, login=login or e.get("login", ""))
-        e.setdefault("strafen", []).insert(0, {"zeit": time.time(), "quelle": quelle, "aktion": aktion,
-                                               "grund": grund, "text": text[:200]})
+        eintrag = {"zeit": time.time(), "quelle": quelle, "aktion": aktion, "grund": grund, "text": text[:200]}
+        if info:
+            eintrag["info"] = info
+        e.setdefault("strafen", []).insert(0, eintrag)
         del e["strafen"][30:]
         nutzer_daten_speichern()
 
@@ -2454,7 +2459,8 @@ class FilterArbeiter:
             verstoss = verstoss_erhoehen(self.kid, self.kanal, n["user_id"], n["name"], einst["verfall_tage"], n["login"])
             eintrag["verstoss"] = verstoss
         strafe_merken(self.kid, self.kanal, n["user_id"], n["name"], n["login"], self.TITEL,
-                      eintrag["aktion"], f"„{w['wort']}“" + (", " + T("violation {n}", n=verstoss) if mit_stufen else ""), n["text"])
+                      eintrag["aktion"], f"„{w['wort']}“" + (", " + T("violation {n}", n=verstoss) if mit_stufen else ""), n["text"],
+                      {"a": a, "wort": w["wort"], "verstoss": verstoss if mit_stufen else None})
         self.letzte.appendleft(eintrag)
         log(T("Auto-Mod: {name} wrote “{wort}” -> {aktion}", name=n["name"], wort=w["wort"], aktion=aktion_text(a))
             + (" (" + T("violation {n}", n=verstoss) + ")" if mit_stufen else ""), self.kid)
@@ -2527,36 +2533,37 @@ def link_erlaubt(url, erlaubte):
 
 
 def spam_pruefen(s, n, verlauf=None):
-    """Welche Spam-Regeln greifen bei dieser Nachricht? -> Liste von (Regel-Name, Regel-Einstellung)."""
+    """Welche Spam-Regeln greifen bei dieser Nachricht? -> Liste von (Regel-Name englisch, Regel-Einstellung).
+    Die Namen bleiben englisch (sprachneutral gespeichert) und werden erst bei der Anzeige mit T()/tx() uebersetzt."""
     treffer = []
     text = n["text"]
     if s["links"]["aktiv"]:
         links = [m.group(1) for m in LINK_MUSTER.finditer(text)]
         streng = s["links"].get("erstschreiber_streng") and n.get("erstschreiber")
         if links and streng:
-            treffer.append((T("Link from first-time chatter"), s["links"]))
+            treffer.append(("Link from first-time chatter", s["links"]))
         elif any(not link_erlaubt(u, s["links"]["erlaubte_domains"]) for u in links):
-            treffer.append((T("Link"), s["links"]))
+            treffer.append(("Link", s["links"]))
     t = s["texte"]
     if t["aktiv"] and (n.get("erstschreiber") or not t["nur_erstschreiber"]):
         flach = " ".join(text.split()).casefold()
         if any(b.casefold() in flach for b in t["liste"]):
-            treffer.append((T("Spam text"), t))
+            treffer.append(("Spam text", t))
     c = s["caps"]
     if c["aktiv"]:
         buchstaben = [z for z in n.get("text_ohne_emotes", text) if z.isalpha()]
         if len(buchstaben) >= c["mindestlaenge"] and sum(z.isupper() for z in buchstaben) * 100 >= c["prozent"] * len(buchstaben):
-            treffer.append((T("Capital letters"), c))
+            treffer.append(("Capital letters", c))
     w = s["wiederholung"]
     if w["aktiv"]:
         ohne = n.get("text_ohne_emotes", text)
         woerter = [x.casefold() for x in ohne.split() if len(x) >= 2]
         meist = max((woerter.count(x) for x in set(woerter)), default=0)
         if re.search(r"(\S)\1{%d,}" % (w["zeichen"] - 1), ohne) or meist >= w["woerter"]:
-            treffer.append((T("Repetition"), w))
+            treffer.append(("Repetition", w))
     e = s["emotes"]
     if e["aktiv"] and n.get("emote_anzahl", 0) >= e["anzahl"]:
-        treffer.append((T("Emote spam"), e))
+        treffer.append(("Emote spam", e))
     f = s["flut"]
     if f["aktiv"] and verlauf is not None:
         jetzt, schluessel = time.time(), " ".join(text.split()).casefold()
@@ -2565,7 +2572,7 @@ def spam_pruefen(s, n, verlauf=None):
         while eigene and jetzt - eigene[0][0] > f["sekunden"]:
             eigene.popleft()
         if sum(1 for _, x in eigene if x == schluessel) >= f["gleiche"] or len(eigene) >= f["viele"]:
-            treffer.append((T("Flood"), f))
+            treffer.append(("Flood", f))
             eigene.clear()                   # nicht fuer jede weitere Nachricht erneut
     return treffer
 
@@ -2618,20 +2625,22 @@ class SpamArbeiter(FilterArbeiter):
             return
         aktionen = [({"typ": r["strafe"], "dauer": r["dauer"], "stufe": None}, name) for name, r in n["_treffer"]]
         a, name = max(aktionen, key=lambda x: aktion_rang(x[0]))
-        alle = ", ".join(dict.fromkeys(x for x, _ in n["_treffer"]))
+        regeln = list(dict.fromkeys(x for x, _ in n["_treffer"]))
+        alle = ", ".join(T(x) for x in regeln)
         eintrag = {"zeit": datetime.now().strftime("%H:%M:%S"), "name": n["name"], "wort": alle,
                    "aktion": aktion_text(a), "text": n["text"][:200], "status": "ok"}
         try:
-            self.ausfuehren(a, n, T("Spam protection: {grund}", grund=name), eintrag)
+            self.ausfuehren(a, n, T("Spam protection: {grund}", grund=T(name)), eintrag)
         except RuntimeError as fehler:
             eintrag.update(status="fehler", fehler=str(fehler))
             self.letzte.appendleft(eintrag)
             log(T("Spam protection: {name} ({regeln}), {aktion} failed: {fehler}", name=n["name"], regeln=alle, aktion=aktion_text(a), fehler=fehler), self.kid)
             return
         self.letzte.appendleft(eintrag)
-        strafe_merken(self.kid, self.kanal, n["user_id"], n["name"], n["login"], self.TITEL, eintrag["aktion"], alle, n["text"])
+        strafe_merken(self.kid, self.kanal, n["user_id"], n["name"], n["login"], self.TITEL, eintrag["aktion"], alle, n["text"],
+                      {"a": a, "regeln": regeln})
         log(T("Spam protection: {name} ({regeln}) -> {aktion}", name=n["name"], regeln=alle, aktion=aktion_text(a)), self.kid)
-        self.hinweis_senden(s["hinweis"], {"name": n["name"], "grund": name, "strafe": aktion_text(a)})
+        self.hinweis_senden(s["hinweis"], {"name": n["name"], "grund": T(name), "strafe": aktion_text(a)})
 
 
 def spam_soll_laufen(k):
@@ -3426,7 +3435,8 @@ class ModArbeiter:
         statistik_zaehlen(self.kid, "mod_quelle", "Mod-Ansicht")
         strafe_merken(self.kid, self.kanal, m["user_id"], m["name"], m["login"], "Mod-Ansicht",
                       {"loeschen": T("Message deleted"), "timeout": f"Timeout {fmt_dauer_kurz(dauer)}", "bann": T("Ban")}[typ],
-                      grund or T("manually"), m["text"])
+                      grund or T("manually"), m["text"],
+                      {"a": {"typ": typ, "dauer": dauer, "stufe": None}, "grund": grund or None, "manuell": not grund})
         log(T("Mod view: {name} -> {vermerk}.", name=m["name"], vermerk=vermerk), self.kid)
         return True, ""
 
@@ -4099,7 +4109,7 @@ def sperre_aufheben(kid, kanal, uid, name=""):
         e = verstoesse_kanal(kid, kanal).get(uid)
     if e:
         strafe_merken(kid, kanal, uid, e.get("name", name), e.get("login", ""), "Nutzerverwaltung",
-                      T("Ban lifted"), T("manually"), "")
+                      T("Ban lifted"), T("manually"), "", {"a": {"typ": "aufgehoben"}, "manuell": True})
     log(T("User management: ban of {name} in {kanal} lifted.", name=name or uid, kanal=kanal), kid)
 
 
@@ -4401,7 +4411,7 @@ class Anfrage(BaseHTTPRequestHandler):
                 return self.antworten(200, {"treffer": [], "strafe": None})
             a, name = max((({"typ": r["strafe"], "dauer": r["dauer"], "stufe": None}, x) for x, r in treffer),
                           key=lambda x: aktion_rang(x[0]))
-            return self.antworten(200, {"treffer": [x for x, _ in treffer], "strafe": aktion_text(a), "grund": name})
+            return self.antworten(200, {"treffer": [T(x) for x, _ in treffer], "strafe": aktion_text(a), "grund": T(name)})
         if pfad == "/api/nutzer/notiz" and kid and konto(kid):
             kanal, uid = kanal_norm(daten.get("kanal", "")), str(daten.get("user_id", ""))
             text = str(daten.get("text", "")).strip()

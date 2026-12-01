@@ -953,5 +953,7 @@
  "Update available: QuokBot {version}": "Update available: QuokBot {version}",
  "Update available: QuokBot {version}.": "Update available: QuokBot {version}.",
  "Couldn't reach GitHub. QuokBot will try again later.": "Couldn't reach GitHub. QuokBot will try again later.",
- "GitHub isn't responding right now. QuokBot will try again later.": "GitHub isn't responding right now. QuokBot will try again later."
+ "GitHub isn't responding right now. QuokBot will try again later.": "GitHub isn't responding right now. QuokBot will try again later.",
+ "Other": "Other",
+ "Live": "Live"
 }

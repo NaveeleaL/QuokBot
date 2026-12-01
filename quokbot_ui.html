@@ -1664,7 +1664,8 @@ function tx(text, werte) {
 function ORT() { return SPRACHE_CODE === "de" ? "de-DE" : SPRACHE_CODE === "en" ? "en-GB" : SPRACHE_CODE; }   // Datums-/Zahlenformat
 // Gespeicherte Daten (z. B. Strafen-Verlauf) nennen die Funktion auf Deutsch -> englischer Schlüssel für tx()
 const QUELLE_EN = { "Spam-Schutz": "Spam protection", "Mod-Ansicht": "Mod view", "Auto-Mod": "Auto-Mod", "Gruß": "Greeting",
-  "Spiele": "Games", "Täglich": "Daily", "Sonstiges": "Other", "Timer": "Timer", "Events": "Events" };
+  "Spiele": "Games", "Täglich": "Daily", "Sonstiges": "Other", "Timer": "Timer", "Events": "Events",
+  "Nutzerverwaltung": "User management", "Erwähnungen": "Mentions", "Live": "Live" };
 // Platzhalter-Namen: intern deutsch, in der Oberfläche in der eingestellten Sprache (der Server versteht beide)
 const PH_EN = { kanal: "channel", spiel: "game", monate: "months", anzahl: "count", schenker: "gifter", empfaenger: "recipients",
   stufe: "tier", zuschauer: "viewers", begriff: "term", wort: "word", strafe: "penalty", verstoss: "violation", grund: "reason", titel: "title" };
@@ -1719,6 +1720,7 @@ async function spracheLaden(code, z) {
   for (const id of ["fiHinweisChips", "lsHinweisChips"]) { const c = $(id); if (c) { c.replaceChildren(); c.parentElement.querySelectorAll(".ebtn").forEach((b) => b.remove()); } }
   S.logKonto = undefined;
   if (S.mo && typeof moChatZeichnen === "function") setTimeout(() => moChatZeichnen(false), 0);
+  if (S.nv && typeof nvZeichnen === "function") setTimeout(nvZeichnen, 0);   // Nutzerliste wird sonst nur bei neuen Daten gebaut
   if (z) zeichnen(z);
 }
 (() => {                                     // beim Laden: zuletzt benutzte Sprache sofort anwenden
@@ -3495,7 +3497,8 @@ function nvZeile(n, d) {
     const map = emotesFuer(S.nv.kid, S.nv.kanal).map;
     for (const s of n.strafen) {
       const r = el("div", "ev-row"), inhalt = el("div");
-      inhalt.append(el("div", null, `${s.aktion}` + (s.grund ? ` · ${s.grund}` : "")), el("div", "q", tx(QUELLE_EN[s.quelle] || s.quelle)));
+      const [aktion, grund] = s.info ? strafeTexte(s.info) : [tx(s.aktion), s.grund ? tx(s.grund) : ""];   // alte Einträge: gespeicherter Text
+      inhalt.append(el("div", null, aktion + (grund ? ` · ${grund}` : "")), el("div", "q", tx(QUELLE_EN[s.quelle] || s.quelle)));
       if (s.text) { const t = el("div", "a"); t.append(textRendern(s.text, map)); inhalt.append(t); }
       r.append(el("span", "t", nvZeit(s.zeit)), inhalt);
       verlauf.append(r);
@@ -4109,6 +4112,20 @@ function moZeile(k, m) {
   }
   return z;
 }
+// Strafen-Verlauf: der Server speichert die Bausteine sprachneutral (info), der Text entsteht hier in der eingestellten Sprache
+function strafeTexte(info) {
+  const a = info.a || {};
+  let aktion = { bann: tx("Ban"), verwarnung: tx("Warning"), loeschen: tx("Message deleted"), aufgehoben: tx("Ban lifted") }[a.typ]
+    || `${tx("Timeout")} ${dauerKurz(a.dauer || 0)}`;
+  if (a.stufe) aktion = tx("Stage {n}: {aktion}", { n: a.stufe, aktion });
+  const teile = [];
+  if (info.wort) teile.push(`„${info.wort}“` + (info.verstoss ? ", " + tx("violation {n}", { n: info.verstoss }) : ""));
+  if (info.regeln && info.regeln.length) teile.push(info.regeln.map((r) => tx(r)).join(", "));
+  if (info.grund) teile.push(info.grund);
+  else if (info.manuell) teile.push(tx("manually"));
+  return [aktion, teile.join(" · ")];
+}
+
 // Timeout-Knopf zeigt die aktuell eingestellte Dauer (wird bei jeder Änderung auch in schon gezeigten Nachrichten nachgezogen)
 function timeoutKnopfBeschriften(b, name, sekunden) {
   b.dataset.name = name;

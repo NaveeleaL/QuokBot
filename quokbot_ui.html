@@ -4102,15 +4102,18 @@ function moZeile(k, m) {
       akt.append(b);
     };
     knopf(tx("Delete"), "", tx("Delete this message"), "loeschen", false);
-    knopf(`Timeout ${dauerKurz(k.modansicht.timeout)}`, "", tx("Time out {name} for {dauer}", { name: m.name, dauer: dauerKurz(k.modansicht.timeout) }), "timeout", false);
+    knopf("", "mo-to", "", "timeout", false);
+    timeoutKnopfBeschriften(akt.lastChild, m.name, k.modansicht.timeout);
     knopf(tx("Ban"), "gefahr", tx("Ban {name} permanently", { name: m.name }), "bann", true);
     z.append(akt);
   }
   return z;
 }
-function dauerKurz(s) {
-  for (const [t, n] of [[86400, "d"], [3600, "hrs."], [60, "min."]]) if (s >= t && s % t === 0) return `${s / t} ${tx(n)}`;
-  return `${s} ${tx("sec.")}`;
+// Timeout-Knopf zeigt die aktuell eingestellte Dauer (wird bei jeder Änderung auch in schon gezeigten Nachrichten nachgezogen)
+function timeoutKnopfBeschriften(b, name, sekunden) {
+  b.dataset.name = name;
+  b.textContent = `${tx("Timeout")} ${dauerKurz(sekunden)}`;
+  b.title = tx("Time out {name} for {dauer}", { name, dauer: dauerKurz(sekunden) });
 }
 
 async function moAktion(typ, nr) {
@@ -4183,6 +4186,11 @@ function modZeichnen() {
   if (S.sig.moTimeout !== tSig && !tipptIn($("moTimeoutBox"))) {
     S.sig.moTimeout = tSig;
     $("moTimeoutBox").replaceChildren(tx("Duration: "), dauerFeld(m.timeout, (s) => modSpeichern({ timeout: s })));
+  }
+  const knopfSig = m.timeout + "|" + SPRACHE_CODE;   // Dauer geändert: Knöpfe der schon gezeigten Nachrichten anpassen
+  if (S.sig.moKnopf !== knopfSig) {
+    S.sig.moKnopf = knopfSig;
+    $("moChat").querySelectorAll("button.mo-to").forEach((b) => timeoutKnopfBeschriften(b, b.dataset.name, m.timeout));
   }
   if (S.mo.fehlerSeit && Date.now() - S.mo.fehlerSeit < 6000) return;
   S.mo.fehlerSeit = 0;

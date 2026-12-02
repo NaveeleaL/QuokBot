@@ -14,7 +14,7 @@
 #  OHNE JEDE GEWAEHRLEISTUNG. Lizenztext: LICENSE.md
 # ============================================================
 
-VERSION = "1.0.1"                # bei jedem Release erhoehen (1.0.1 Fehlerbehebung, 1.1.0 neue Funktion, 2.0.0 grosser Umbau)
+VERSION = "1.1.0"                # bei jedem Release erhoehen (1.0.1 Fehlerbehebung, 1.1.0 neue Funktion, 2.0.0 grosser Umbau)
 
 # Namen - jede Stelle einzeln einstellbar
 NAME_TITELLEISTE = "QuokBot"       # oberste Fensterleiste (lila)

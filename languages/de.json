@@ -965,5 +965,7 @@
  "{name} is on a {streak}-stream watch streak, thank you! <3": "{name} ist schon {streak} Streams in Folge dabei, danke! <3",
  "{name} shared a watch streak of {n} streams": "{name} teilt einen Watch-Streak von {n} Streams",
  "Event: {was}. Sent: {text}": "Event: {was}. Gesendet: {text}",
- "Statistics: {fehler}": "Statistik: {fehler}"
+ "Statistics: {fehler}": "Statistik: {fehler}",
+ "Which language should QuokBot use?": "In welcher Sprache soll QuokBot laufen?",
+ "You can change this anytime in Settings.": "Du kannst das jederzeit in den Einstellungen ändern."
 }

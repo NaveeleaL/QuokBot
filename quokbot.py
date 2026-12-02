@@ -160,7 +160,7 @@ TIMER_VORGABE = {
     "ersatz": {"nachrichten": [], "min": 5, "max": 7},
 }
 APP_VORGABE = {"theme": "system", "im_tray_starten": False, "schliessen_beendet": False, "sprache": "de",
-               "benachrichtigungen": True, "ton": True, "updates": None}
+               "benachrichtigungen": True, "ton": True, "updates": None, "sprache_gefragt": False}
 EVENT_TYPEN = ("follow", "sub", "resub", "subgift", "bits", "raid", "watchstreak")
 OHNE_ANZAHL = ("follow", "sub")          # bei diesen Events gibt es keine Anzahl
 
@@ -556,6 +556,7 @@ def app_norm(a):
         "benachrichtigungen": bool(a.get("benachrichtigungen", True)),
         "ton": bool(a.get("ton", True)),
         "desktop_gefragt": bool(a.get("desktop_gefragt", False)),   # Frage nach Desktop-Verknuepfung schon gestellt
+        "sprache_gefragt": bool(a.get("sprache_gefragt", False)),   # Sprache beim ersten Start schon gewaehlt
         # Update-Pruefung: None = noch nicht gefragt (Opt-in, vorher fragt QuokBot GitHub nie), dann True/False
         "updates": a.get("updates") if isinstance(a.get("updates"), bool) else None,
     }
@@ -781,6 +782,32 @@ def erster_start():
 
 
 desktop_frage = [False]            # wird in main() gesetzt: Oberflaeche fragt nach der Desktop-Verknuepfung
+sprache_frage = [False]            # wird in main() gesetzt: Oberflaeche fragt zuerst nach der Sprache
+SPRACH_FRAGE = "Which language should QuokBot use?"
+SPRACH_HINWEIS = "You can change this anytime in Settings."
+
+
+def sprachen_liste():
+    """Alle Sprachen im Ordner languages: Code, Name (aus "@sprache") und die Frage in der jeweiligen Sprache.
+    Englisch zuerst. Fuer die Sprachauswahl beim ersten Start."""
+    sprachen = []
+    try:
+        namen = sorted(n for n in os.listdir(SPRACH_ORDNER) if n.endswith(".json"))
+    except OSError:
+        namen = []
+    for datei in namen:
+        code = datei[:-5]
+        if not re.fullmatch(r"[a-z]{2}(-[a-z]{2})?", code):
+            continue
+        daten = json_lesen(os.path.join(SPRACH_ORDNER, datei))
+        daten = daten if isinstance(daten, dict) else {}
+        sprachen.append({"code": code, "name": str(daten.get("@sprache") or code),
+                         "frage": str(daten.get(SPRACH_FRAGE) or SPRACH_FRAGE),
+                         "hinweis": str(daten.get(SPRACH_HINWEIS) or SPRACH_HINWEIS)})
+    if not any(s["code"] == "en" for s in sprachen):
+        sprachen.append({"code": "en", "name": "English", "frage": SPRACH_FRAGE, "hinweis": SPRACH_HINWEIS})
+    sprachen.sort(key=lambda s: (s["code"] != "en", s["name"].casefold()))
+    return sprachen
 
 
 def desktop_frage_beantworten(erstellen):
@@ -4288,6 +4315,7 @@ def zustand(seit):
         "springe_zu": springe_holen(),
         "start_id": START_ID,
         "desktop_frage": desktop_frage[0],
+        "sprache_frage": sprache_frage[0] and not e["app"].get("sprache_gefragt"),
         "update": {"neu": update_stand["neu"], "url": update_stand["url"], "fehler": update_stand["fehler"],
                    "geprueft": update_stand["geprueft"], "repo": UPDATE_REPO},
         "tray": bool(tray.get("hinzugefuegt")),
@@ -4360,6 +4388,10 @@ class Anfrage(BaseHTTPRequestHandler):
             if not kanal:
                 return self.antworten(200, {"kanal": "", "kanaele": [], "nutzer": [], "gesperrt_status": None, "stufen_zahl": 1})
             return self.antworten(200, nutzer_uebersicht(kid, kanal, neu=(q.get("neu") or ["0"])[0] == "1"))
+        if pfad.path == "/api/sprachen":
+            if not self.erlaubt():
+                return self.antworten(403, {"fehler": "nicht erlaubt"})
+            return self.antworten(200, {"sprachen": sprachen_liste()})
         if pfad.path == "/api/sprache":
             if not self.erlaubt():
                 return self.antworten(403, {"fehler": "nicht erlaubt"})
@@ -5200,6 +5232,10 @@ def main():
     app_identitaet()
     tray_starten()
 
+    # Erster Start (oder noch nie nach Updates gefragt): zuerst die Sprache waehlen lassen,
+    # damit die folgenden Fragen (Updates, Desktop-Verknuepfung) verstaendlich sind
+    sprache_frage[0] = bool(not einstellungen["app"]["sprache_gefragt"]
+                            and (neu_hier or einstellungen["app"].get("updates") is None))
     # Allererster Start: einmalig fragen, ob eine Desktop-Verknuepfung angelegt werden soll
     desktop_frage[0] = bool(os.name == "nt" and neu_hier and not einstellungen["app"]["desktop_gefragt"]
                             and not os.path.exists(os.path.join(desktop_ordner(), "QuokBot.lnk")))

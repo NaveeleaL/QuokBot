@@ -502,6 +502,12 @@
   .dlg p { margin: 0 0 8px; line-height: 1.5; }
   .dlg .sub { font-size: 13px; }
   .dlg-knoepfe { display: flex; justify-content: flex-end; gap: 8px; margin: 18px 0 6px; flex-wrap: wrap; }
+  .sprach-liste { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 2px; }
+  .sprach-zeile { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; text-align: left;
+    border: 1px solid var(--line-strong); border-radius: 10px; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .sprach-zeile:hover, .sprach-zeile:focus-visible { background: var(--hover); }
+  .sprach-zeile svg { width: 34px; height: 22px; border-radius: 3px; flex: none; }
+  .sprach-zeile .sub { font-size: 13px; margin-top: 2px; }
 
   /* ---------- Täglich ---------- */
   .tg-page { max-width: 980px; }
@@ -729,6 +735,15 @@
       <button class="btn primary" id="desktopJa">Yes, create shortcut</button>
     </div>
     <div class="sub" id="desktopDialogText"></div>
+  </div>
+</div>
+
+<div class="dlg-hinten" id="sprachDialog" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="sprachDialogTitel" data-i18n-nein>
+    <svg class="dlg-logo" viewBox="0 0 64 64" aria-hidden="true" id="sprachDialogLogo"></svg>
+    <h2 id="sprachDialogTitel">QuokBot</h2>
+    <div class="sprach-liste" id="sprachListe"></div>
+    <div class="dlg-knoepfe" id="sprachKnoepfe"></div>
   </div>
 </div>
 
@@ -1921,8 +1936,9 @@ function zeichnen(z) {
   grussZeichnen();
   taeglichZeichnen();
   modZeichnen();
-  desktopDialogZeichnen();
+  sprachDialogZeichnen();
   updateDialogZeichnen();
+  desktopDialogZeichnen();
   statistikZeichnen();
   if (S.tab === "nutzer" && !S.nv.laedt && (!S.nv.daten || S.nv.kid !== S.konto)) nvLaden(false);
   nvEinstellungZeichnen();
@@ -1933,7 +1949,9 @@ function zeichnen(z) {
 function kontoLeerZeichnen() {
   if (aktKonto()) return;
   const leer = $("kontoLeer");
-  if (leer.childElementCount) return;
+  if (leer.childElementCount && leer.dataset.sprache === SPRACHE_CODE) return;   // nach Sprachwechsel neu
+  leer.dataset.sprache = SPRACHE_CODE;
+  leer.replaceChildren();
   leer.append(el("h2", null, tx("No account selected")), el("div", null, tx("Add a Twitch account under Accounts to set up this feature.")));
   const b = el("button", "btn primary", tx("Go to Accounts")); b.onclick = () => tabWaehlen("accounts"); leer.append(b);
 }
@@ -3286,7 +3304,8 @@ $("btnTestBenachrichtigung").onclick = async () => {
 // Erster Start: einmal fragen, ob eine Desktop-Verknüpfung angelegt werden soll
 S.dlgOffen = false;
 function desktopDialogZeichnen() {
-  const soll = !!(S.z && S.z.desktop_frage) && !S.dlgErledigt;
+  // erst nach Sprache und Update-Frage
+  const soll = !!(S.z && S.z.desktop_frage) && !S.dlgErledigt && !spracheOffen() && (S.z.app.updates !== null || S.updErledigt);
   if (soll === S.dlgOffen || S.dlgBeschaeftigt) return;
   S.dlgOffen = soll;
   $("desktopDialog").hidden = !soll;
@@ -3311,9 +3330,50 @@ $("desktopJa").onclick = () => desktopAntwort(true);
 $("desktopNein").onclick = () => desktopAntwort(false);
 $("desktopDialog").onkeydown = (e) => { if (e.key === "Escape") desktopAntwort(false); };
 
-// Update-Prüfung ist Opt-in: einmal fragen (nach der Desktop-Frage), vorher fragt QuokBot GitHub nie
+// Erster Start: zuerst die Sprache wählen – jede verfügbare Sprache fragt in ihrer eigenen Sprache.
+// Reihenfolge der Fragen: Sprache -> Updates -> Desktop-Verknüpfung.
+const spracheOffen = () => !!(S.z && S.z.sprache_frage) && !S.spracheErledigt;
+async function sprachDialogZeichnen() {
+  const soll = spracheOffen();
+  if (soll === !$("sprachDialog").hidden || S.sprachenLaden) return;
+  if (soll && !$("sprachListe").childElementCount) {
+    S.sprachenLaden = true;
+    try { sprachDialogBauen((await api("/api/sprachen")).sprachen); }
+    catch (e) { S.sprachenLaden = false; return; }          // beim nächsten Abruf noch einmal
+    S.sprachenLaden = false;
+  }
+  $("sprachDialog").hidden = !soll;
+  if (soll) $("sprachListe").querySelector("button")?.focus();
+}
+function sprachDialogBauen(sprachen) {
+  $("sprachDialogLogo").innerHTML = document.querySelector(".brand svg").innerHTML;
+  const liste = $("sprachListe"), knoepfe = $("sprachKnoepfe");
+  liste.replaceChildren(); knoepfe.replaceChildren();
+  for (const s of sprachen) {
+    const zeile = el("button", "sprach-zeile");
+    zeile.type = "button"; zeile.lang = s.code; zeile.title = s.name;
+    const flagge = document.querySelector(`.flag[data-lang="${s.code}"] svg`);   // Flagge aus den Einstellungen
+    if (flagge) zeile.append(flagge.cloneNode(true));
+    const text = el("div");
+    text.append(el("b", null, s.frage), el("div", "sub", s.hinweis));
+    zeile.append(text);
+    zeile.onclick = () => spracheWaehlen(s.code);
+    liste.append(zeile);
+    const k = el("button", "btn", s.name);
+    k.type = "button"; k.lang = s.code;
+    k.onclick = () => spracheWaehlen(s.code);
+    knoepfe.append(k);
+  }
+}
+function spracheWaehlen(code) {
+  S.spracheErledigt = true;
+  $("sprachDialog").hidden = true;
+  appSpeichern({ sprache: code, sprache_gefragt: true });
+}
+
+// Update-Prüfung ist Opt-in: einmal fragen (nach der Sprache, vor der Desktop-Frage), vorher fragt QuokBot GitHub nie
 function updateDialogZeichnen() {
-  const soll = !!(S.z && S.z.app.updates === null) && !S.updErledigt && !S.dlgOffen && !S.dlgBeschaeftigt;
+  const soll = !!(S.z && S.z.app.updates === null) && !S.updErledigt && !spracheOffen() && !S.dlgOffen && !S.dlgBeschaeftigt;
   if (soll === !$("updateDialog").hidden) return;
   if (soll && !$("updateDialogLogo").childElementCount) $("updateDialogLogo").innerHTML = document.querySelector(".brand svg").innerHTML;
   $("updateDialog").hidden = !soll;

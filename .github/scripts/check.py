@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from html.parser import HTMLParser
 
 WURZEL = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 MIN_PYTHON = (3, 8)
@@ -88,10 +89,37 @@ def sprachen_pruefen():
             hinweise.append(f"languages/{name}: {len(zuviel)} entries not in en.json, e.g. {zuviel[0]!r}")
 
 
+class SkriptSammler(HTMLParser):
+    """Collects the content of all inline <script> blocks (a real HTML parser instead of a regular expression)."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.skripte, self._im_skript = [], False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "script" and not dict(attrs).get("src"):
+            self._im_skript = True
+            self.skripte.append("")
+
+    def handle_endtag(self, tag):
+        if tag == "script":
+            self._im_skript = False
+
+    def handle_data(self, data):
+        if self._im_skript:
+            self.skripte[-1] += data
+
+
+def skripte_lesen(datei):
+    sammler = SkriptSammler()
+    sammler.feed(open(datei, encoding="utf-8").read())
+    sammler.close()
+    return sammler.skripte
+
+
 def oberflaeche_pruefen():
     """Checks the JavaScript in quokbot_ui.html for syntax errors (needs Node.js; skipped without it)."""
-    seite = open(pfad("quokbot_ui.html"), encoding="utf-8").read()
-    skripte = re.findall(r"<script>(.*?)</script>", seite, flags=re.S)
+    skripte = skripte_lesen(pfad("quokbot_ui.html"))
     if not skripte:
         fehler.append("quokbot_ui.html: no <script> found")
         return

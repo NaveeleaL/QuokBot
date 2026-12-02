@@ -699,11 +699,30 @@ def laeuft_schon():
         return False
 
 
+_sprach_dateien = {"zeit": 0.0, "namen": {}}     # Code -> Dateiname in languages/ (kurz zwischengespeichert)
+
+
+def sprachdatei_pfad(code):
+    """Pfad zu languages/<code>.json - nur fuer Dateien, die dort wirklich liegen (sonst None).
+    Der Pfad kommt aus der Ordnerliste, nie aus der Anfrage: so kann niemand andere Dateien lesen lassen."""
+    if not re.fullmatch(r"[a-z]{2}(-[a-z]{2})?", str(code)):
+        return None
+    if time.time() - _sprach_dateien["zeit"] > 2:       # T() laeuft sehr oft: Ordner hoechstens alle 2 Sek. lesen
+        try:
+            _sprach_dateien["namen"] = {n[:-5]: n for n in os.listdir(SPRACH_ORDNER) if n.endswith(".json")}
+        except OSError:
+            _sprach_dateien["namen"] = {}
+        _sprach_dateien["zeit"] = time.time()
+    name = _sprach_dateien["namen"].get(str(code))
+    return os.path.join(SPRACH_ORDNER, name) if name else None
+
+
 def sprachdatei_lesen(code):
     """Uebersetzungen aus languages/<code>.json (englischer Text -> Uebersetzung). Fehlt die Datei: leer = Englisch."""
-    if not re.fullmatch(r"[a-z]{2}(-[a-z]{2})?", str(code)):
+    pfad = sprachdatei_pfad(code)
+    if not pfad:
         return {}
-    daten = json_lesen(os.path.join(SPRACH_ORDNER, code + ".json"))
+    daten = json_lesen(pfad)
     if not isinstance(daten, dict):
         return {}
     # "@sprache", "@info" usw. sind Angaben zur Datei, keine Texte (Texte wie "@{name}, ..." bleiben drin)
@@ -718,9 +737,9 @@ def T(text, /, **werte):                       # "/": ein Platzhalter darf selbs
     """Text in der eingestellten Sprache. Im Code steht Englisch; Platzhalter {name} werden ersetzt.
     Fehlt eine Uebersetzung (oder die Sprachdatei), bleibt der englische Text."""
     code = ((einstellungen or {}).get("app") or {}).get("sprache", "en")
-    pfad = os.path.join(SPRACH_ORDNER, code + ".json")
+    pfad = sprachdatei_pfad(code)
     try:
-        stand = os.path.getmtime(pfad)
+        stand = os.path.getmtime(pfad) if pfad else None
     except OSError:
         stand = None
     if _uebersetzung["code"] != code or _uebersetzung["stand"] != stand:   # Sprache oder Datei geaendert
@@ -1721,7 +1740,9 @@ class Chat:
         while not self.stopp.is_set():
             try:
                 roh = socket.create_connection(("irc.chat.twitch.tv", 6697), timeout=20)
-                with ssl.create_default_context().wrap_socket(roh, server_hostname="irc.chat.twitch.tv") as s:
+                kontext = ssl.create_default_context()
+                kontext.minimum_version = ssl.TLSVersion.TLSv1_2    # keine veralteten TLS-Versionen
+                with kontext.wrap_socket(roh, server_hostname="irc.chat.twitch.tv") as s:
                     s.settimeout(5)
 
                     def senden(text):

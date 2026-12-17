@@ -14,7 +14,7 @@
 #  OHNE JEDE GEWAEHRLEISTUNG. Lizenztext: LICENSE.md
 # ============================================================
 
-VERSION = "1.1.0"                # bei jedem Release erhoehen (1.0.1 Fehlerbehebung, 1.1.0 neue Funktion, 2.0.0 grosser Umbau)
+VERSION = "1.1.1"                # bei jedem Release erhoehen (1.0.1 Fehlerbehebung, 1.1.0 neue Funktion, 2.0.0 grosser Umbau)
 
 # Namen - jede Stelle einzeln einstellbar
 NAME_TITELLEISTE = "QuokBot"       # oberste Fensterleiste (lila)
@@ -1134,12 +1134,12 @@ def http(methode, url, formular=None, json_daten=None, token=None):
 
 
 # ---------- Update-Pruefung (Opt-in) ----------
-# Nur wenn der Nutzer es erlaubt hat: einmal am Tag die Versionsnummer des neuesten Releases
+# Nur wenn der Nutzer es erlaubt hat: bei jedem Start und danach stuendlich die Versionsnummer des neuesten Releases
 # bei GitHub abfragen. Es wird nichts mitgeschickt ausser der ueblichen Anfrage selbst.
 
 UPDATE_REPO = "NaveeleaL/QuokBot"
 UPDATE_URL = f"https://api.github.com/repos/{UPDATE_REPO}/releases/latest"
-UPDATE_ABSTAND = 24 * 3600
+UPDATE_ABSTAND = 3600
 update_stand = {"neu": None, "url": None, "geprueft": None, "fehler": None}
 update_wecker = threading.Event()
 
@@ -1189,7 +1189,7 @@ def update_waechter():
         else:                                # aus oder noch nicht gefragt: nichts abfragen, nichts anzeigen
             update_stand.update(neu=None, url=None, geprueft=None, fehler=None)
             letzte = 0.0
-        update_wecker.wait(3600)
+        update_wecker.wait(60)             # oft nachsehen, ob die Stunde um ist (auch nach dem Standby)
         update_wecker.clear()
 
 

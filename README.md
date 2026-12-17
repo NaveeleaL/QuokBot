@@ -45,7 +45,7 @@ QuokBot is a local program. There is **no QuokBot server, no cloud and no accoun
 - **No password:** You log in on twitch.tv itself (Twitch device login). QuokBot never sees your Twitch password.
 - **Your login token stays with you:** Twitch sends the login token directly to your PC. As far as we know, the owner of the Twitch app (the built-in client ID) can't see who logs in and has no access to your token, your account or your data. If you'd rather not use the built-in app at all, you can [use your own client ID](#using-your-own-client-id).
 - **Who QuokBot talks to:** only Twitch (`id.twitch.tv`, `api.twitch.tv`, the Twitch chat and Twitch's emote images) and 7TV (for 7TV emote lists and images). That's it.
-- **Update check is opt-in:** On the first start, QuokBot asks whether it may check for updates. Only if you say yes does it ask GitHub (`api.github.com`) once a day for the latest version number of QuokBot. No personal data is sent, and nothing is downloaded or installed automatically. You can turn it off anytime in Settings.
+- **Update check is opt-in:** On the first start, QuokBot asks whether it may check for updates. Only if you say yes does it ask GitHub (`api.github.com`) on every start and then once an hour for the latest version number of QuokBot. No personal data is sent, and nothing is downloaded or installed automatically. You can turn it off anytime in Settings.
 - **Open source:** All of the code is in this repository, so anyone can check what it does.
 
 > [!IMPORTANT]

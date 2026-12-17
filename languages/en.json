@@ -759,6 +759,8 @@
  "Sent ({modus}): {text}": "Sent ({modus}): {text}",
  "Not sent ({text}): {grund}": "Not sent ({text}): {grund}",
  "Next message in about {n} min. (mode: {modus}).": "Next message in about {n} min. (mode: {modus}).",
+ "The renewed login couldn't be saved ({fehler}).": "The renewed login couldn't be saved ({fehler}).",
+ "Twitch didn't renew the login ({grund}).": "Twitch didn't renew the login ({grund}).",
  "Login expired. Please log in again under Accounts.": "Login expired. Please log in again under Accounts.",
  "Error: {fehler} - retrying in 1 minute.": "Error: {fehler} - retrying in 1 minute.",
  "Follow from {name}": "Follow from {name}",

@@ -953,7 +953,15 @@ def speichern(e):
 
 
 def tokens_speichern():
-    json_schreiben(LOGIN_DATEI, tokens)
+    """Schreibt die Logins. Mehrere Versuche, weil z. B. ein Virenscanner die Datei kurz sperren kann und
+    ein nicht gespeicherter neuer Login nach dem naechsten Start verloren waere."""
+    for versuch in range(5):
+        try:
+            return json_schreiben(LOGIN_DATEI, tokens)
+        except OSError:
+            if versuch == 4:
+                raise
+            time.sleep(0.2)
 
 
 def client_id():
@@ -1185,23 +1193,57 @@ def update_waechter():
         update_wecker.clear()
 
 
-def erneuern(kid):
-    """Holt mit dem Refresh-Token einen neuen Zugang (passiert automatisch)."""
+erneuern_sperren = {}             # Konto-ID -> Lock: pro Account erneuert immer nur einer gleichzeitig
+
+
+def erneuern_sperre(kid):
     with sperre:
-        alt = tokens.get(kid)
-    if not alt:
-        raise LoginNoetig()
-    status, t = http("POST", TOKEN_URL, formular={
-        "client_id": client_id(),
-        "grant_type": "refresh_token",
-        "refresh_token": alt.get("refresh_token", ""),
-    })
-    if status != 200:
-        raise LoginNoetig()
+        return erneuern_sperren.setdefault(kid, threading.Lock())
+
+
+def erneuern(kid, abgelehnt):
+    """Holt mit dem Refresh-Token einen neuen Zugang (passiert automatisch).
+    abgelehnt = der Zugang, den Twitch gerade nicht mehr akzeptiert hat. Jeder Refresh-Token gilt nur EINMAL:
+    Merken mehrere Funktionen gleichzeitig, dass der Zugang abgelaufen ist (typisch beim Start), erneuert nur
+    die erste. Die anderen warten und nehmen danach deren neuen Zugang."""
+    with erneuern_sperre(kid):
+        with sperre:
+            alt = tokens.get(kid)
+        if not alt:
+            raise LoginNoetig()
+        if alt.get("access_token") != abgelehnt:      # inzwischen schon erneuert oder neu angemeldet
+            return alt
+        status, t = http("POST", TOKEN_URL, formular={
+            "client_id": client_id(),
+            "grant_type": "refresh_token",
+            "refresh_token": alt.get("refresh_token", ""),
+        })
+        if status == 429 or status >= 500:            # Stoerung bei Twitch: der Login ist noch gut, spaeter nochmal
+            raise RuntimeError(f"Twitch error {status}: {t.get('message', t)}")
+        if status != 200:
+            log(T("Twitch didn't renew the login ({grund}).", grund=f"{status}: {t.get('message', '?')}"), kid)
+            raise LoginNoetig()
+        with sperre:
+            if tokens.get(kid) is not alt:            # waehrenddessen neu angemeldet oder entfernt: nicht ueberschreiben
+                if kid in tokens:
+                    return tokens[kid]
+                raise LoginNoetig()
+            tokens[kid] = t
+            try:
+                tokens_speichern()
+            except OSError as fehler:
+                log(T("The renewed login couldn't be saved ({fehler}).", fehler=fehler), kid)
+        return t
+
+
+def erneuern_abwarten():
+    """Vor dem Beenden: laeuft gerade eine Erneuerung, erst speichern lassen. Sonst waere der alte Login
+    verbraucht und der neue verloren. Die Sperren bleiben zu, damit keine neue Erneuerung mehr beginnt."""
+    ende = time.time() + 10
     with sperre:
-        tokens[kid] = t
-        tokens_speichern()
-    return t
+        sperren = [erneuern_sperren.setdefault(k, threading.Lock()) for k in tokens]
+    for s in sperren:
+        s.acquire(timeout=max(0, ende - time.time()))
 
 
 def api(kid, methode, pfad, json_daten=None):
@@ -1213,7 +1255,7 @@ def api(kid, methode, pfad, json_daten=None):
     status, d = http(methode, url, json_daten=json_daten, token=t["access_token"])
     if status == 401:
         # Erst den Login erneuern. Klappt das nicht, ist er wirklich abgelaufen (LoginNoetig).
-        t = erneuern(kid)
+        t = erneuern(kid, t["access_token"])
         status, d = http(methode, url, json_daten=json_daten, token=t["access_token"])
         # Weiterhin 401 trotz frischem Login: keine Berechtigung (z. B. kein Moderator), kein Login-Problem
     if status >= 400:
@@ -1238,7 +1280,7 @@ def token_scopes(kid):
             break
         except urllib.error.HTTPError as fehler:
             if fehler.code == 401 and versuch == 0:
-                t = erneuern(kid)
+                t = erneuern(kid, t["access_token"])
                 if isinstance(t.get("scope"), list):
                     return set(t["scope"])
                 continue
@@ -3806,6 +3848,7 @@ def neustarten():
     except OSError:
         pass
     tray_entfernen()
+    erneuern_abwarten()
     if os.environ.get("QUOKBOT_BAT"):
         os._exit(NEUSTART_CODE)          # die .bat-Datei startet das Skript wieder
     flags = 0 if OHNE_KONSOLE else getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
@@ -3822,6 +3865,7 @@ def beenden():
         fenster_schliessen()
     except Exception:
         pass
+    erneuern_abwarten()
     os._exit(0)
 
 
